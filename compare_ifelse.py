@@ -15,12 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUTPUTS = ROOT / "outputs"
+EXAMPLES = ROOT / "examples"
 
 TARGETS = [
-    ("文件 B（Gemini 3.5 Flash Lite）", OUTPUTS / "backup_golden_文件B_gemini.json"),
-    ("文件 D（Gemini 3.5 Flash Lite）", OUTPUTS / "backup_golden_文件D_gemini.json"),
-    ("文件 B（Qwen 2.5 3B）", OUTPUTS / "backup_mvp_文件B_qwen.json"),
-    ("文件 D（Qwen 2.5 3B）", OUTPUTS / "backup_mvp_文件D_qwen.json"),
+    ("文件 B（Gemini 3.5 Flash Lite）", [OUTPUTS / "backup_golden_文件B_gemini.json", EXAMPLES / "trace_文件B.json"]),
+    ("文件 D（Gemini 3.5 Flash Lite）", [OUTPUTS / "backup_golden_文件D_gemini.json", EXAMPLES / "trace_文件D.json"]),
+    ("文件 B（Qwen 2.5 3B 離線備案）", [OUTPUTS / "backup_mvp_文件B_qwen.json"]),
+    ("文件 D（Qwen 2.5 3B 離線備案）", [OUTPUTS / "backup_mvp_文件D_qwen.json"]),
 ]
 
 
@@ -87,9 +88,9 @@ def main():
     print("=" * 78)
     print("HW5 寫死 if/else 規則  vs.  本系統兩段式裁決代理（實測軌跡對照）")
     print("=" * 78)
-    for label, path in TARGETS:
-        if not path.exists():
-            print(f"\n[略過] 找不到 {path.name}")
+    for label, candidates in TARGETS:
+        path = next((p for p in candidates if p.exists()), None)
+        if path is None:
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
         exec_r1, verify_r1 = extract_round1_pair(data["trace"])

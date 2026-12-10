@@ -188,7 +188,7 @@ JSON 一再解析失敗、超過呼叫上限、API 錯誤時，**不拋錯中斷
 | 輪數 | 每題最多 2 輪（程式硬性控管） |
 | 主呼叫 | 每輪：執行 1＋查核 2＋裁決 2＝5 次；每題 5～10 次 |
 | 重試 | 另外計數；每題主呼叫＋重試總數上限 16 次，超過 → 降級輸出 |
-| Gemini | 模型 `gemini-3.8-flash`；專案 `ai-agent-in-class`；免費額度 RPM 5／TPM 約 250K／RPD 20，**依專案計算、不依 key**（12/09 AI Studio 確認）；每分鐘自動等待 |
+| Gemini | 主力模型 `gemini-3.5-flash-lite`（專案 `ai-agent-in-class`，免費額度 RPM 15／RPD 500，**依專案計算、不依 key**）；次要備用 `gemini-3.6-flash`（RPM 5／RPD 20）；每分鐘自動等待 |
 
 > HW6 書面寫每題 3～8 次（裁決每輪 1 次）。改為 5～10 次是為了讓裁決自己選工具，期末報告需列為改動。
 
@@ -198,10 +198,10 @@ JSON 一再解析失敗、超過呼叫上限、API 錯誤時，**不拋錯中斷
 
 - 統一介面 `llm.generate(prompt, role) -> str`：
   - `mock`：假模型，可設定成走五種 `next` 路徑，**用來測流程，不耗額度**
-  - `qwen`：**主力（12/09 再決定）**：Colab GPU 本機跑，不經網路請求，**不會遇到伺服器忙碌或額度限制**，demo 最穩。L4 用 Qwen2.5-7B（float16，不需要 bitsandbytes）；只有 T4 時自動改用 Qwen2.5-3B
-  - `nvidia`：選用（12/09 實測多數模型逾時，Kimi 每次約 50 秒，**不用於 demo**）：NVIDIA build.nvidia.com 免費 API（老師課堂推薦），金鑰 `NVIDIA_API_KEY`，模型由 `NVIDIA_MODEL` 指定；失敗（持續忙碌、額度用完）時自動改用 Gemini，換過去後同一題不再切回
-  - `gemini`：**備案**（不忙時品質最好；12/09 實測常 503）；也可單獨使用。JSON 輸出模式、temperature 0
-    - 伺服器忙碌（503／429）時自動等待重試（10、30、60 秒）；仍失敗依序改用備用模型（主模型 `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.8-flash`；3.5／3.1 Lite 每分鐘 15、每天 500；2.5-flash-lite 對新使用者回 404，模型回 404 時直接換下一個），每個模型額度分開計算；可用 `GEMINI_FALLBACK_MODELS` 改；軌跡記錄實際使用的模型。12/09 冒煙測試遇到 503 high demand 後加入
+  - `gemini`：**主力（12/10 實測定案）**：預設 `gemini-3.5-flash-lite`（RPM 15／RPD 500，單題 5～13 秒、0 503），JSON 輸出模式、temperature 0
+    - 伺服器忙碌（503／429）時自動等待重試（10、30、60 秒）；仍失敗依序改用備用模型（可用 `GEMINI_FALLBACK_MODELS` 覆寫；次要備案 `gemini-3.6-flash` RPD 20）；軌跡記錄實際使用的模型
+  - `qwen`：**離線備案（12/10 實測雙通）**：Colab GPU 本機跑，不經網路請求，**不會遇到外部伺服器忙碌或額度限制**。L4 用 `Qwen2.5-7B-Instruct`（float16）；T4 自動改用 `Qwen2.5-3B-Instruct`
+  - `nvidia`：已淘汰不用於展示（12/09～12/10 實測多數模型逾時或 reasoning 耗盡 token）
 - 預設後端 `mock`。切換用參數或環境變數，不改程式碼。
 - **Colab 讀程式**：`05_程式` 已用 Google 雲端硬碟電腦版同步，Colab 掛載後路徑為 `/content/drive/Othercomputers/我的電腦/05_程式`。程式內一律用相對於專案根目錄的路徑，不寫死這個路徑（只有 `demo.ipynb` 會用到）。
 - 輸出長度上限要足夠容納含引文的 JSON（不可沿用 HW5 的 400～500）。
@@ -222,29 +222,34 @@ JSON 一再解析失敗、超過呼叫上限、API 錯誤時，**不拋錯中斷
 ## 11. 程式風格與格式
 
 - **簡單優先**；Python 3.10 以上；註解與 docstring 用**繁體中文**。
-- 套件版本鎖在 `requirements.txt`（含 langgraph、rank_bm25、jieba、sentence-transformers、transformers、google-genai）。
+- 套件鎖在 `requirements.txt`（含 `langgraph==1.2.25`、`google-genai`、`sentence-transformers`、`transformers`、`accelerate`、`pillow`、`pytest`；BM25 由 `src/retrievers.py` 原生字元 bigram 實作，無額外斷詞相依）。
 - 檔案結構：
 
 ```
 05_程式/
 ├── CLAUDE.md          本檔
-├── README.md          安裝與執行說明
+├── README.md          安裝與執行說明（含架構圖與 Open in Colab）
 ├── requirements.txt
 ├── .gitignore
 ├── data/
 │   ├── laws/          3 份法規 md
 │   └── cases/         文件 A～E 個案條款 md（已去識別化）
+├── examples/          黃金範例軌跡（trace_文件B/D.json）、展示截圖、架構圖
 ├── src/
 │   ├── corpus.py      讀檔、切段、段落 ID、代碼表、條號正規化
-│   ├── retrievers.py  語意檢索（執行）、BM25（查核）
+│   ├── retrievers.py  語意檢索（執行）、字元 bigram BM25（查核）
 │   ├── tools.py       代碼查表、條號查核、引文比對
 │   ├── llm.py         mock／qwen／gemini 後端、呼叫計數
 │   ├── prompts.py     三個代理的提示（§4-B 指引式提示）
 │   ├── agents.py      三個代理節點、view_for_* 取欄位函式
-│   └── graph.py       LangGraph：State、條件邊、輪數上限、降級輸出
-├── run.py             python run.py --case B --backend mock
-├── tests/             用 mock 後端的測試
-└── demo.ipynb         Colab 展示用（只負責安裝與呼叫 src）
+│   ├── graph.py       LangGraph：State、條件邊、輪數上限、降級輸出
+│   ├── followup.py    L1：對話追問（ask_why）與記憶體補件重跑（rerun_with_patch）
+│   ├── ingest.py      L2：文件／影像上傳多模態辨識、sanitize_pii、三層切段
+│   └── report.py      L3：0 次呼叫確定性產出正式初篩意見書（.md / .html）
+├── run.py             python run.py --case B --backend mock --retriever bm25
+├── compare_ifelse.py  HW5 if/else 規則 vs. 兩段式裁決代理對照實驗
+├── tests/             自動化測試（Colab 實跑 119 passed）
+└── demo.ipynb         Colab 展示用（支援 GitHub / Google Drive 雙模式）
 ```
 
 ### 段落 ID（沿用 md 內建標記）
@@ -272,14 +277,14 @@ JSON 一再解析失敗、超過呼叫上限、API 錯誤時，**不拋錯中斷
 | 反例 | 文件 B 的 12 個目的代碼 | 代碼查表全部判「正確」，**040 不可誤報** |
 
 ### 12.3 完成的定義
-- [ ] 情境一、二在 `gemini` 後端能跑完（備案：事先跑好的 Gemini 軌跡檔）
-- [ ] 輸出結論＋依據條號＋爭議段落＋信心值
-- [ ] 軌跡可出示查核的查詢原文與證據 ID
-- [ ] 查核第 1 段提示裡**沒有**執行的條號（測試）
-- [ ] 洩漏測試通過：查核、裁決、第 2 輪執行與查核的提示都沒有對方原文
-- [ ] 裁決有實際由 LLM 選工具、呼叫工具，並由 LLM 決定 `next`
-- [ ] mock 測試涵蓋五種路徑：第 1 輪一致結束、只退執行、只退查核、兩邊都退、兩輪後人工覆核（加上採信一方、非法 `next`、降級輸出）
-- [ ] 與 if else 基準對照（同一題用 HW5 `converge` 式規則跑一次），能指出裁決的不同之處
+- [x] 情境一、二在 `gemini` 後端能跑完（備案：事先跑好的 Gemini／Qwen 軌跡檔）
+- [x] 輸出結論＋依據條號＋爭議段落＋信心值
+- [x] 軌跡可出示查核的查詢原文與證據 ID
+- [x] 查核第 1 段提示裡**沒有**執行的條號（測試）
+- [x] 洩漏測試通過：查核、裁決、第 2 輪執行與查核的提示都沒有對方原文
+- [x] 裁決有實際由 LLM 選工具、呼叫工具，並由 LLM 決定 `next`
+- [x] mock 測試涵蓋五種路徑：第 1 輪一致結束、只退執行、只退查核、兩邊都退、兩輪後人工覆核（加上採信一方、非法 `next`、降級輸出）
+- [x] 與 if else 基準對照（同一題用 HW5 `converge` 式規則跑一次），能指出裁決的不同之處（`compare_ifelse.py`）
 
 ---
 

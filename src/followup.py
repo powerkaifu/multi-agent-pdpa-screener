@@ -347,12 +347,16 @@ def rerun_with_patch(
 
     ctx = make_ctx(doc.key, backend, corpus=patched_corpus, exec_retriever=exec_retriever)
     if prev_result is None:
-        saved_prev = OUTPUT_DIR / f"trace_{doc.key}_{ctx.backend.name}.json"
-        if saved_prev.exists():
-            try:
-                prev_result = json.loads(saved_prev.read_text(encoding="utf-8"))
-            except Exception:
-                prev_result = None
+        candidates = [OUTPUT_DIR / f"trace_{doc.key}_{ctx.backend.name}.json"]
+        if ctx.backend.name == "gemini":
+            candidates.append(ROOT / "examples" / f"trace_文件{doc.letter}.json")
+        for cand in candidates:
+            if cand.exists():
+                try:
+                    prev_result = json.loads(cand.read_text(encoding="utf-8"))
+                    break
+                except Exception:
+                    prev_result = None
     patched_result = run_case(ctx, save=False)
 
     trace_file = None
