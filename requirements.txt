@@ -1,0 +1,10 @@
+# 核心流程與測試（mock 後端、BM25）
+pytest>=8.0.0
+langgraph==1.2.25
+
+# 模型後端與多模態（Gemini 主力、Qwen 離線備案、語意檢索、L2 展示截圖）
+google-genai>=1.0.0
+sentence-transformers>=3.0.0
+transformers>=4.45.0
+accelerate>=0.34.0
+pillow>=10.0.0

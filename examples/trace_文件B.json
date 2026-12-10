@@ -1,0 +1,575 @@
+{
+  "case": "文件B-告知",
+  "case_file": "文件B_個資蒐集處理利用告知事項.md",
+  "backend": "gemini",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "run_at": "2026-12-10T06:42:51",
+  "seconds": 5.9,
+  "final": {
+    "case": "文件B-告知",
+    "conclusion": "需人工覆核",
+    "articles": [
+      "個資法-第8條-1-3",
+      "個資法-第6條",
+      "細則-第4條"
+    ],
+    "disputed_paragraph_ids": [
+      "文件B-告知-§1.2",
+      "文件B-告知-§2"
+    ],
+    "confidence": "中",
+    "path": "round1_agree",
+    "rounds": 1,
+    "exec_basis": {
+      "conclusion": "需人工覆核",
+      "articles": [
+        "個資法-第8條-1-3",
+        "個資法-第6條",
+        "細則-第4條"
+      ],
+      "paragraph_ids": [
+        "文件B-告知-§1.2"
+      ]
+    },
+    "verify_basis": {
+      "verdict": "成立",
+      "articles": [
+        "個資法-第8條-1-3",
+        "個資法-第6條",
+        "細則-第4條"
+      ],
+      "evidence_ids": [
+        "文件B-告知-§1.2",
+        "文件B-告知-§2",
+        "個資法-第6條",
+        "個資法-第8條",
+        "細則-第4條"
+      ],
+      "defects": [
+        "業務目的中提及健康、運動與睡眠等歷史資料，但個資類別欄未明確列出",
+        "相關健康與活動數據是否屬特種個資於法無明文"
+      ]
+    },
+    "adjudicator_basis_articles": [
+      "個資法-第8條-1-3",
+      "個資法-第6條",
+      "細則-第4條"
+    ],
+    "reason": "雙方結論一致且工具驗證皆通過，直接採納並完成裁決。"
+  },
+  "calls": {
+    "main": 5,
+    "retries": 0,
+    "total": 5,
+    "by_role": {
+      "execution_agent": 1,
+      "verification_query": 1,
+      "verification_judge": 1,
+      "adjudicator_select": 1,
+      "adjudicator_decide": 1
+    }
+  },
+  "overrides": [],
+  "trace": [
+    {
+      "step": 1,
+      "node": "execution_agent",
+      "round": 1,
+      "retriever": "semantic",
+      "queries": [
+        "個資法第8條 向當事人蒐集個人資料 應明確告知事項",
+        "得免為告知的情形",
+        "特種個人資料 病歷 醫療 健康檢查 不得蒐集",
+        "健康檢查之個人資料 定義",
+        "特定目的 代碼"
+      ],
+      "retrieved_ids": [
+        "個資法-第8條",
+        "特定目的-081",
+        "細則-第8條",
+        "細則-第16條",
+        "個資法-第9條",
+        "個資法-第6條",
+        "細則-第4條",
+        "特定目的-063",
+        "個資法-第2條",
+        "特定目的-007",
+        "特定目的-032",
+        "特定目的-017"
+      ],
+      "output": {
+        "reasoning": "經審查文件B-告知條款，本件並無符合個資法第8條第2項之免告知事由，故進入應告知事項檢視。在蒐集之目的部分，雖列出多項特定目的代碼，但在業務目的段落中明確載明蒐集Apple Health、Google Health Connect的步行、運動、睡眠等歷史資料、搭乘大眾運具等減碳數據服務相關資訊，然而在第二點「個人資料之類別」欄位中，並未完整明確列出健康數據、步行、運動、睡眠等相關特種個資或一般個資類別，且是否屬於個資法第6條所稱之健康檢查等特種個資尚有疑義，依據檢核規則第3項及原則，凡業務目的或其他段落提到蒐集特定資料，但個資類別欄未明確列出，或是否屬特種個資法無明文時，不得推定合規，故應判定為需人工覆核。",
+        "conclusion": "需人工覆核",
+        "articles": [
+          "個資法第8條第1項第3款",
+          "個資法第6條",
+          "施行細則第4條"
+        ],
+        "quotes": [
+          {
+            "paragraph_id": "文件B-告知-§1.2",
+            "text": "Apple Health、Google Health Connect 的步行、運動、睡眠等歷史資料、搭乘大眾運具上下車及借還時間"
+          }
+        ],
+        "reason": "條款於業務目的中提及蒐集步行、運動與睡眠等健康相關歷史資料，但個人資料之類別欄未明確列出，且是否涉及特種個資不明，故需人工覆核。",
+        "paragraph_ids": [
+          "文件B-告知-§1.2"
+        ],
+        "quote_ids": [
+          "Q1"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "node": "verification_query",
+      "round": 1,
+      "retriever": "bm25",
+      "queries": [
+        "個人資料蒐集之目的包含哪些項目",
+        "個人資料之類別列出哪些具體項目",
+        "健康檢查之定義與特種個資範圍",
+        "當事人權利及行使方式之記載"
+      ],
+      "evidence_ids": [
+        "文件B-告知-§4",
+        "文件B-告知-§1.1",
+        "文件B-告知-前言",
+        "個資法-第51條",
+        "個資法-第5條",
+        "文件B-告知-§2",
+        "文件B-告知-§5",
+        "個資法-第17條",
+        "個資法-第8條",
+        "文件B-告知-§1.2",
+        "個資法-第6條",
+        "細則-第4條",
+        "文件B-告知-§6",
+        "文件B-告知-§3.4",
+        "個資法-第20條"
+      ],
+      "code_checks": [
+        {
+          "code": "040",
+          "stated_name": "行銷業務",
+          "exists": true,
+          "official_name": "行銷（包含金控共同行銷業務）",
+          "match": true,
+          "suggested_code": null,
+          "raw": "包含行銷業務（040）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "059",
+          "stated_name": "所為之蒐集處理及利用",
+          "exists": true,
+          "official_name": "金融服務業依法令規定及金融監理需要，所為之蒐集處理及利用",
+          "match": true,
+          "suggested_code": null,
+          "raw": "所為之蒐集處理及利用（059）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "060",
+          "stated_name": "金融爭議處理",
+          "exists": true,
+          "official_name": "金融爭議處理",
+          "match": true,
+          "suggested_code": null,
+          "raw": "金融爭議處理（060）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "063",
+          "stated_name": "非公務機關依法定義務所進行個人資料之蒐集處理及利用",
+          "exists": true,
+          "official_name": "非公務機關依法定義務所進行個人資料之蒐集處理及利用",
+          "match": true,
+          "suggested_code": null,
+          "raw": "非公務機關依法定義務所進行個人資料之蒐集處理及利用（063）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "067",
+          "stated_name": "信用卡、現金卡、轉帳卡或電子票證業務",
+          "exists": true,
+          "official_name": "信用卡、現金卡、轉帳卡或電子票證業務",
+          "match": true,
+          "suggested_code": null,
+          "raw": "信用卡、現金卡、轉帳卡或電子票證業務（067）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "069",
+          "stated_name": "契約、類似契約或其他法律關係事務",
+          "exists": true,
+          "official_name": "契約、類似契約或其他法律關係事務",
+          "match": true,
+          "suggested_code": null,
+          "raw": "契約、類似契約或其他法律關係事務（069）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "090",
+          "stated_name": "消費者、客戶管理與服務",
+          "exists": true,
+          "official_name": "消費者、客戶管理與服務",
+          "match": true,
+          "suggested_code": null,
+          "raw": "消費者、客戶管理與服務（090）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "091",
+          "stated_name": "消費者保護",
+          "exists": true,
+          "official_name": "消費者保護",
+          "match": true,
+          "suggested_code": null,
+          "raw": "消費者保護（091）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "148",
+          "stated_name": "網路購物及其他電子商務服務",
+          "exists": true,
+          "official_name": "網路購物及其他電子商務服務",
+          "match": true,
+          "suggested_code": null,
+          "raw": "網路購物及其他電子商務服務（148）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "157",
+          "stated_name": "調查、統計與研究分析",
+          "exists": true,
+          "official_name": "調查、統計與研究分析",
+          "match": true,
+          "suggested_code": null,
+          "raw": "調查、統計與研究分析（157）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "181",
+          "stated_name": "其他經營合於營業登記項目或組織章程所定之業務",
+          "exists": true,
+          "official_name": "其他經營合於營業登記項目或組織章程所定之業務",
+          "match": true,
+          "suggested_code": null,
+          "raw": "其他經營合於營業登記項目或組織章程所定之業務（181）",
+          "paragraph_id": "文件B-告知-§1.1"
+        },
+        {
+          "code": "182",
+          "stated_name": "其他諮詢與顧問服務",
+          "exists": true,
+          "official_name": "其他諮詢與顧問服務",
+          "match": true,
+          "suggested_code": null,
+          "raw": "其他諮詢與顧問服務（182）",
+          "paragraph_id": "文件B-告知-§1.1"
+        }
+      ],
+      "output": {
+        "reasoning": "為複查文件B的個資告知條款是否合規，我需要獨立檢索條款中載明的蒐集目的、個人資料類別，並對照個資法第8條第1項各款規定及特種個資定義，因此設定以下檢索查詢。",
+        "queries": [
+          "個人資料蒐集之目的包含哪些項目",
+          "個人資料之類別列出哪些具體項目",
+          "健康檢查之定義與特種個資範圍",
+          "當事人權利及行使方式之記載"
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "node": "verification_judge",
+      "round": 1,
+      "output": {
+        "reasoning": "經查證，文件B-告知第1.2節業務目的中明確提到蒐集 Apple Health、Google Health Connect 的步行、運動、睡眠等歷史資料，然而在同文件第2節「個人資料之類別」欄位中，並未具體列出健康、運動或睡眠等相關健康數據資料；且依個資法施行細則第4條之定義，此類健康與活動數據是否屬於個資法第6條之特種個資，法無明文，因此依四行規則第3項應判斷為需人工覆核。初審結論為「需人工覆核」，且引用條號包含「個資法-第8條-1-3」、「個資法-第6條」、「細則-第4條」，與本代理查證之證據及規則完全相符。",
+        "verdict": "成立",
+        "basis_found": true,
+        "basis_supports": true,
+        "basis_comment": "初審引用的條號確實存在，且引用的法條與內容皆支持初審需人工覆核的結論",
+        "evidence_ids": [
+          "文件B-告知-§1.2",
+          "文件B-告知-§2",
+          "個資法-第6條",
+          "個資法-第8條",
+          "細則-第4條"
+        ],
+        "defects": [
+          "業務目的中提及健康、運動與睡眠等歷史資料，但個資類別欄未明確列出",
+          "相關健康與活動數據是否屬特種個資於法無明文"
+        ],
+        "articles": [
+          "個資法第8條第1項第3款",
+          "個資法第6條",
+          "施行細則第4條"
+        ],
+        "reason": "初審結論及引用的條號與證據完全相符，判定成立。"
+      }
+    },
+    {
+      "step": 4,
+      "node": "adjudicator_select",
+      "round": 1,
+      "output": {
+        "reasoning": "為確保初審與查核所涉及的法條真實存在且現行，並驗證引文 Q1 是否真實出現在指定段落中，需對相關條號及引文進行交叉查核。",
+        "check_article": [
+          "個資法-第8條-1-3",
+          "個資法-第6條",
+          "細則-第4條"
+        ],
+        "check_quote": [
+          "Q1"
+        ]
+      },
+      "tool_results": [
+        {
+          "tool": "check_article",
+          "arg": "個資法-第8條-1-3",
+          "result": true
+        },
+        {
+          "tool": "check_article",
+          "arg": "個資法-第6條",
+          "result": true
+        },
+        {
+          "tool": "check_article",
+          "arg": "細則-第4條",
+          "result": true
+        },
+        {
+          "tool": "check_quote",
+          "arg": "Q1",
+          "result": true
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "node": "adjudicator_decide",
+      "round": 1,
+      "output": {
+        "reasoning": "執行代理初審結論為需人工覆核，查核代理判定成立且引文與工具結果皆為 True。雙方對於結論一致，且涉及健康等特種個資與業務目的未明確列出之實質爭點，工具驗證皆通過，因此直接採信雙方意見結束。",
+        "consistent": true,
+        "substantive": true,
+        "stronger_side": "verification_agent",
+        "next": "end",
+        "questions": [],
+        "basis_articles": [
+          "個資法-第8條-1-3",
+          "個資法-第6條",
+          "細則-第4條"
+        ],
+        "final": {
+          "conclusion": "需人工覆核",
+          "articles": [
+            "個資法-第8條-1-3",
+            "個資法-第6條",
+            "細則-第4條"
+          ],
+          "disputed_paragraph_ids": [
+            "文件B-告知-§1.2",
+            "文件B-告知-§2"
+          ]
+        },
+        "reason": "雙方結論一致且工具驗證皆通過，直接採納並完成裁決。"
+      }
+    },
+    {
+      "step": 6,
+      "node": "finalize",
+      "round": 1,
+      "final": {
+        "case": "文件B-告知",
+        "conclusion": "需人工覆核",
+        "articles": [
+          "個資法-第8條-1-3",
+          "個資法-第6條",
+          "細則-第4條"
+        ],
+        "disputed_paragraph_ids": [
+          "文件B-告知-§1.2",
+          "文件B-告知-§2"
+        ],
+        "confidence": "中",
+        "path": "round1_agree",
+        "rounds": 1,
+        "exec_basis": {
+          "conclusion": "需人工覆核",
+          "articles": [
+            "個資法-第8條-1-3",
+            "個資法-第6條",
+            "細則-第4條"
+          ],
+          "paragraph_ids": [
+            "文件B-告知-§1.2"
+          ]
+        },
+        "verify_basis": {
+          "verdict": "成立",
+          "articles": [
+            "個資法-第8條-1-3",
+            "個資法-第6條",
+            "細則-第4條"
+          ],
+          "evidence_ids": [
+            "文件B-告知-§1.2",
+            "文件B-告知-§2",
+            "個資法-第6條",
+            "個資法-第8條",
+            "細則-第4條"
+          ],
+          "defects": [
+            "業務目的中提及健康、運動與睡眠等歷史資料，但個資類別欄未明確列出",
+            "相關健康與活動數據是否屬特種個資於法無明文"
+          ]
+        },
+        "adjudicator_basis_articles": [
+          "個資法-第8條-1-3",
+          "個資法-第6條",
+          "細則-第4條"
+        ],
+        "reason": "雙方結論一致且工具驗證皆通過，直接採納並完成裁決。"
+      }
+    }
+  ],
+  "retriever_logs": {
+    "execution_agent": [
+      {
+        "retriever": "semantic",
+        "query": "個資法第8條 向當事人蒐集個人資料 應明確告知事項",
+        "ids": [
+          "個資法-第8條",
+          "特定目的-081",
+          "細則-第8條"
+        ]
+      },
+      {
+        "retriever": "semantic",
+        "query": "得免為告知的情形",
+        "ids": [
+          "個資法-第8條",
+          "細則-第16條",
+          "個資法-第9條"
+        ]
+      },
+      {
+        "retriever": "semantic",
+        "query": "特種個人資料 病歷 醫療 健康檢查 不得蒐集",
+        "ids": [
+          "個資法-第6條",
+          "細則-第4條",
+          "特定目的-063"
+        ]
+      },
+      {
+        "retriever": "semantic",
+        "query": "健康檢查之個人資料 定義",
+        "ids": [
+          "細則-第4條",
+          "個資法-第6條",
+          "個資法-第2條"
+        ]
+      },
+      {
+        "retriever": "semantic",
+        "query": "特定目的 代碼",
+        "ids": [
+          "特定目的-007",
+          "特定目的-032",
+          "特定目的-017"
+        ]
+      }
+    ],
+    "verification_agent": [
+      {
+        "retriever": "bm25",
+        "query": "個人資料蒐集之目的包含哪些項目",
+        "ids": [
+          "文件B-告知-§4",
+          "文件B-告知-§1.1",
+          "文件B-告知-前言",
+          "個資法-第51條",
+          "個資法-第5條"
+        ]
+      },
+      {
+        "retriever": "bm25",
+        "query": "個人資料之類別列出哪些具體項目",
+        "ids": [
+          "文件B-告知-§2",
+          "文件B-告知-§5",
+          "文件B-告知-前言",
+          "個資法-第17條",
+          "個資法-第8條"
+        ]
+      },
+      {
+        "retriever": "bm25",
+        "query": "健康檢查之定義與特種個資範圍",
+        "ids": [
+          "文件B-告知-§4",
+          "文件B-告知-§1.2",
+          "文件B-告知-前言",
+          "個資法-第6條",
+          "細則-第4條"
+        ]
+      },
+      {
+        "retriever": "bm25",
+        "query": "當事人權利及行使方式之記載",
+        "ids": [
+          "文件B-告知-§6",
+          "文件B-告知-§4",
+          "文件B-告知-§3.4",
+          "個資法-第8條",
+          "個資法-第20條"
+        ]
+      }
+    ]
+  },
+  "quotebook": {
+    "Q1": {
+      "paragraph_id": "文件B-告知-§1.2",
+      "text": "Apple Health、Google Health Connect 的步行、運動、睡眠等歷史資料、搭乘大眾運具上下車及借還時間",
+      "owner": "execution_agent"
+    }
+  },
+  "llm_calls": [
+    {
+      "role": "execution_agent",
+      "output": "{\n \"reasoning\": \"經審查文件B-告知條款，本件並無符合個資法第8條第2項之免告知事由，故進入應告知事項檢視。在蒐集之目的部分，雖列出多項特定目的代碼，但在業務目的段落中明確載明蒐集Apple Health、Google Health Connect的步行、運動、睡眠等歷史資料、搭乘大眾運具等減碳數據服務相關資訊，然而在第二點「個人資料之類別」欄位中，並未完整明確列出健康數據、步行、運動、睡眠等相關特種個資或一般個資類別，且是否屬於個資法第6條所稱之健康檢查等特種個資尚有疑義，依據檢核規則第3項及原則，凡業務目的或其他段落提到蒐集特定資料，但個資類別欄未明確列出，或是否屬特種個資法無明文時，不得推定合規，故應判定為需人工覆核。\",\n \"conclusion\": \"需人工覆核\",\n \"articles\": [\n  \"個資法第8條第1項第3款\",\n  \"個資法第6條\",\n  \"施行細則第4條\"\n ],\n \"quotes\": [\n  {\n   \"paragraph_id\": \"文件B-告知-§1.2\",\n   \"text\": \"Apple Health、Google Health Connect 的步行、運動、睡眠等歷史資料、搭乘大眾運具上下車及借還時間\"\n  }\n ],\n \"reason\": \"條款於業務目的中提及蒐集步行、運動與睡眠等健康相關歷史資料，但個人資料之類別欄未明確列出，且是否涉及特種個資不明，故需人工覆核。\"\n}",
+      "seconds": 1.78,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "role": "verification_query",
+      "output": "{\n \"reasoning\": \"為複查文件B的個資告知條款是否合規，我需要獨立檢索條款中載明的蒐集目的、個人資料類別，並對照個資法第8條第1項各款規定及特種個資定義，因此設定以下檢索查詢。\",\n \"queries\": [\n  \"個人資料蒐集之目的包含哪些項目\",\n  \"個人資料之類別列出哪些具體項目\",\n  \"健康檢查之定義與特種個資範圍\",\n  \"當事人權利及行使方式之記載\"\n ]\n}",
+      "seconds": 0.7,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "role": "verification_judge",
+      "output": "{\n \"reasoning\": \"經查證，文件B-告知第1.2節業務目的中明確提到蒐集 Apple Health、Google Health Connect 的步行、運動、睡眠等歷史資料，然而在同文件第2節「個人資料之類別」欄位中，並未具體列出健康、運動或睡眠等相關健康數據資料；且依個資法施行細則第4條之定義，此類健康與活動數據是否屬於個資法第6條之特種個資，法無明文，因此依四行規則第3項應判斷為需人工覆核。初審結論為「需人工覆核」，且引用條號包含「個資法-第8條-1-3」、「個資法-第6條」、「細則-第4條」，與本代理查證之證據及規則完全相符。\",\n \"verdict\": \"成立\",\n \"basis_found\": true,\n \"basis_supports\": true,\n \"basis_comment\": \"初審引用的條號確實存在，且引用的法條與內容皆支持初審需人工覆核的結論\",\n \"evidence_ids\": [\n  \"文件B-告知-§1.2\",\n  \"文件B-告知-§2\",\n  \"個資法-第6條\",\n  \"個資法-第8條\",\n  \"細則-第4條\"\n ],\n \"defects\": [\n  \"業務目的中提及健康、運動與睡眠等歷史資料，但個資類別欄未明確列出\",\n  \"相關健康與活動數據是否屬特種個資於法無明文\"\n ],\n \"articles\": [\n  \"個資法第8條第1項第3款\",\n  \"個資法第6條\",\n  \"施行細則第4條\"\n ],\n \"reason\": \"初審結論及引用的條號與證據完全相符，判定成立。\"\n}",
+      "seconds": 1.59,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "role": "adjudicator_select",
+      "output": "{\n \"reasoning\": \"為確保初審與查核所涉及的法條真實存在且現行，並驗證引文 Q1 是否真實出現在指定段落中，需對相關條號及引文進行交叉查核。\",\n \"check_article\": [\n  \"個資法-第8條-1-3\",\n  \"個資法-第6條\",\n  \"細則-第4條\"\n ],\n \"check_quote\": [\n  \"Q1\"\n ]\n}",
+      "seconds": 0.68,
+      "model": "gemini-3.5-flash-lite"
+    },
+    {
+      "role": "adjudicator_decide",
+      "output": "{\n \"reasoning\": \"執行代理初審結論為需人工覆核，查核代理判定成立且引文與工具結果皆為 True。雙方對於結論一致，且涉及健康等特種個資與業務目的未明確列出之實質爭點，工具驗證皆通過，因此直接採信雙方意見結束。\",\n \"consistent\": true,\n \"substantive\": true,\n \"stronger_side\": \"verification_agent\",\n \"next\": \"end\",\n \"questions\": [],\n \"basis_articles\": [\n  \"個資法-第8條-1-3\",\n  \"個資法-第6條\",\n  \"細則-第4條\"\n ],\n \"final\": {\n  \"conclusion\": \"需人工覆核\",\n  \"articles\": [\n   \"個資法-第8條-1-3\",\n   \"個資法-第6條\",\n   \"細則-第4條\"\n  ],\n  \"disputed_paragraph_ids\": [\n   \"文件B-告知-§1.2\",\n   \"文件B-告知-§2\"\n  ]\n },\n \"reason\": \"雙方結論一致且工具驗證皆通過，直接採納並完成裁決。\"\n}",
+      "seconds": 1.11,
+      "model": "gemini-3.5-flash-lite"
+    }
+  ]
+}

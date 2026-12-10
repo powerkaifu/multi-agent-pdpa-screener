@@ -1,0 +1,41 @@
+# 金鑰與環境變數（絕不上傳）
+.env
+.env.*
+*.key
+secrets.*
+
+# 執行輸出與軌跡
+outputs/
+traces/
+*.log
+
+# 模型權重與快取
+models/
+*.bin
+*.safetensors
+*.gguf
+.cache/
+hf_cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Notebook
+.ipynb_checkpoints/
+
+# 系統檔與雲端硬碟同步暫存
+.DS_Store
+Thumbs.db
+~$*
+.tmp.drivedownload/
+.tmp.driveupload/
+
+# 存放金鑰的文字檔（絕不上傳）
+*api key*
+*api_key*
+*apikey*
+*金鑰*
