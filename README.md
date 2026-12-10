@@ -11,18 +11,7 @@
 
 輸入一份去識別化的企業個資告知條款（或上傳圖片／PDF 截圖），透過 **LangGraph** 編排三個職責與視野嚴格隔離的代理完成合規初篩，輸出「**結論（合規／不合規／需人工覆核）＋依據條號＋爭議段落＋信心值＋雙方依據**」。
 
-```mermaid
-flowchart LR
-    IN["受測條款 / L2 截圖上傳"] --> E["執行代理 execution_agent<br/>讀全文＋語意檢索 (e5-small)"]
-    E --> V1["查核第 1 段 verification_query<br/>盲測自產開放式查詢＋BM25＋182項代碼查表"]
-    V1 --> V2["查核第 2 段 verification_judge<br/>只看執行結論與條號（不看原文）"]
-    V2 --> A1["裁決第 1 段 adjudicator_select<br/>只看引文代號，自選 check_article / check_quote"]
-    A1 --> A2["裁決第 2 段 adjudicator<br/>依 True/False 決定 next 與查證問題"]
-    A2 --> G["程式關卡 gate<br/>2輪上限／防逕行採信護欄"]
-    G -- "next=execution / verification / both" --> R2["第 2 輪重查"]
-    R2 --> E
-    G -- "end / escalate" --> FIN["輸出最終結論＋軌跡<br/>→ L1 對話追問 / L3 正式意見書"]
-```
+![台灣個資法多代理合規審查系統架構流程圖](examples/architecture.png)
 
 ### 三項多代理核心設計
 1. **角色、資訊、檢索三層獨立**：
