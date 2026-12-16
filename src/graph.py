@@ -263,6 +263,7 @@ def run_case(ctx: Ctx, save: bool = True, include_prompts: bool = False) -> dict
         "seconds": round(time.time() - t0, 1),
         "final": state["final"],
         "calls": ctx.budget.summary(),
+        "tokens": ctx.backend.usage_summary(),
         "overrides": state.get("overrides", []),
         "trace": ctx.trace,
         "retriever_logs": {"execution_agent": ctx.exec_retriever.log,
@@ -283,4 +284,83 @@ def run_case(ctx: Ctx, save: bool = True, include_prompts: bool = False) -> dict
                 break
             except OSError as e:   # 寫不進去就換下一個位置，不中斷
                 print(f"（軌跡寫入 {out_dir} 失敗：{e}，改寫到其他位置）")
+        try:
+            from .execution_log import save_execution_log_md
+            log_path = save_execution_log_md(result, out_dir=OUTPUT_DIR)
+            result["execution_log_file"] = log_path
+        except OSError:
+            pass
+    return result
+
+
+def run_only_execution(ctx: Ctx, save: bool = True) -> dict:
+    """只跑執行代理（不經查核與裁決），供 1/13 成果報告 §7 三種情境雙跑法對照實驗使用。"""
+    t0 = time.time()
+    state = new_state(ctx.case)
+    try:
+        agents.execution_agent(state, ctx)
+        ex = state["exec"]["current"]
+        exec_basis = {
+            "conclusion": ex.get("conclusion"),
+            "articles": _norm_list(ex.get("articles")),
+            "paragraph_ids": ex.get("paragraph_ids", []),
+        }
+        final = {
+            "case": ctx.case.key,
+            "conclusion": ex.get("conclusion", "需人工覆核"),
+            "articles": exec_basis["articles"],
+            "disputed_paragraph_ids": [p for p in exec_basis["paragraph_ids"] if p.startswith("文件")],
+            "confidence": "無（僅執行代理）",
+            "path": "only_execution",
+            "rounds": 1,
+            "exec_basis": exec_basis,
+            "verify_basis": {"verdict": None, "articles": [], "evidence_ids": [], "defects": []},
+            "adjudicator_basis_articles": [],
+            "reason": ex.get("reason", ""),
+        }
+    except (AgentFailure, BudgetExceeded, LLMError) as e:
+        final = {
+            "case": ctx.case.key,
+            "conclusion": "需人工覆核",
+            "articles": [],
+            "disputed_paragraph_ids": [],
+            "confidence": "低",
+            "path": "degraded",
+            "rounds": 1,
+            "exec_basis": {"conclusion": None, "articles": [], "paragraph_ids": []},
+            "verify_basis": {"verdict": None, "articles": [], "evidence_ids": [], "defects": []},
+            "adjudicator_basis_articles": [],
+            "reason": f"僅執行代理流程中斷：{type(e).__name__}：{e}",
+        }
+    ctx.log("finalize", 1, final=final)
+    result = {
+        "case": ctx.case.key,
+        "case_file": ctx.case.path.name,
+        "backend": ctx.backend.name,
+        "mode": "only_execution",
+        "models": sorted({getattr(ctx.backend, "last_model", None) or getattr(ctx.backend, "model", None)
+                          or getattr(ctx.backend, "model_id", None) or ctx.backend.name}),
+        "run_at": datetime.now().isoformat(timespec="seconds"),
+        "seconds": round(time.time() - t0, 1),
+        "final": final,
+        "calls": ctx.budget.summary(),
+        "tokens": ctx.backend.usage_summary(),
+        "overrides": [],
+        "trace": ctx.trace,
+        "retriever_logs": {"execution_agent": ctx.exec_retriever.log, "verification_agent": []},
+        "quotebook": ctx.quotebook.to_dict(),
+        "llm_calls": [{k: v for k, v in h.items() if k != "prompt"} for h in ctx.backend.history],
+    }
+    if save:
+        name = f"trace_{ctx.case.key}_only_exec_{ctx.backend.name}.json"
+        text = json.dumps(result, ensure_ascii=False, indent=2)
+        for out_dir in (OUTPUT_DIR, Path.cwd() / "outputs_local"):
+            try:
+                out_dir.mkdir(parents=True, exist_ok=True)
+                path = out_dir / name
+                path.write_text(text, encoding="utf-8")
+                result["trace_file"] = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+                break
+            except OSError:
+                continue
     return result

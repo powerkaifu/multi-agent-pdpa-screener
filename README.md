@@ -26,33 +26,43 @@
 
 ---
 
-## 二、安裝與執行
+## 二、Demo 情境操作說明（12/28 繳交物 ② 必備三項）
 
-### 1. 環境需求
-- Python 3.10 以上
-- 建議於 **Google Colab** 直接執行 `demo.ipynb`（或本機安裝套件後執行命令列）。
-
+### 1. 跑一次 Demo 情境（文件 D：查核代理不同意 → 退回第 2 輪重做）的步驟
+- **方式 A｜Google Colab（推薦，一鍵啟動）**：
+  1. 點本頁最上方 **Open in Colab** 開啟 `demo.ipynb`，並於 Colab 左側「🔑 密鑰（Secrets）」新增 `GEMINI_API_KEY`（開啟筆記本存取權）。
+  2. 依序執行 **第 1 格（自動載入專案）→ 第 2 格（安裝套件）→ 第 3 格（跑自動化測試確認環境正常）**。
+  3. **第 4 格**設定 `CASE = "D"`、`MODEL_CHOICE = "gemini-3.5-flash-lite"` → 執行 **第 5 格**，程式即自動跑完兩輪並將 JSON 軌跡與第六節 Markdown 執行紀錄存至 `outputs/`。
+  4. 執行 **第 6.5 格**即可預覽自動產出的《執行紀錄》與輸入任一證據 ID 一秒打開原文。
+- **方式 B｜本機命令列執行**：
 ```bash
 pip install -r requirements.txt
+export GEMINI_API_KEY="你的金鑰"          # Windows PowerShell：$env:GEMINI_API_KEY="你的金鑰"
+python run.py --case D --backend gemini   # 自動產出 outputs/trace_文件D-隱私_gemini.json 與 outputs/執行紀錄_第3組_*.md
 ```
 
-### 2. 設定金鑰（切勿寫入程式碼）
-- **Colab**：點選左側「密鑰（Secrets）」新增 `GEMINI_API_KEY` 並開啟筆記本存取權。
-- **本機**：設定環境變數 `GEMINI_API_KEY`（跑 `mock` 測試不需金鑰）。
+### 2. 跑完大約需要幾分鐘
+- **主力模型（`gemini-3.5-flash-lite`）**：單次跑完 Demo 情境（文件 D，2 輪共 10 次主呼叫）約 **12～15 秒**；**首次**執行需安裝套件與下載語意檢索模型（`intfloat/multilingual-e5-small`），約 **1～2 分鐘**（建議上台前於台下先完成）。
+- **離線備案（Colab T4 GPU `Qwen2.5-3B-Instruct`）**：首次下載權重約 2～3 分鐘，單題執行約 **1.5～2 分鐘**。
 
-### 3. 執行自動化測試（119 項，用 `mock` 後端、不耗額度）
+### 3. 使用的模型、API 與外部服務
+| 用途 | 模型／工具 | 來源與免費額度 |
+| --- | --- | --- |
+| **主力 LLM**（三代理＋L1＋L2 多模態） | `gemini-3.5-flash-lite` | Google AI Studio 免費方案（RPM 15／**RPD 500**，不需付費） |
+| **離線備案 LLM** | `Qwen/Qwen2.5-3B-Instruct`（T4）／`7B`（L4） | Hugging Face 開源權重，於 Colab GPU 本機推論（不經外部 API、無次數上限） |
+| **執行代理語意檢索** | `intfloat/multilingual-e5-small` | Hugging Face 開源嵌入模型（本機推論，免 API） |
+| **查核代理檢索與查表** | 自製字元 bigram BM25 ＋ 182 項代碼查表 | 純 Python 本機執行（零外部相依） |
+
+### 4. 其他常用指令（測試、單代理對照、if/else 對照）
 ```bash
+# 執行全部自動化測試（用 mock 後端、不耗額度）
 python -m pytest -q tests
-```
 
-### 4. 命令列執行（L0 與 if/else 對照）
-```bash
-# 本機無 GPU 時可用 mock + bm25 驗證完整流程
-python run.py --case B --backend mock --retriever bm25
+# 本機無 GPU 時用 mock + bm25 驗證完整流程
+python run.py --case D --backend mock --retriever bm25
 
-# 使用 Gemini 主力模型實測文件 B 或文件 D
-python run.py --case B --backend gemini
-python run.py --case D --backend gemini
+# 1/13 成果報告 §7 實驗：只跑執行代理（不經查核與裁決）
+python run.py --case D --backend gemini --only-exec
 
 # 執行 HW5 if/else 規則 vs. 兩段式裁決代理基準對照
 python compare_ifelse.py

@@ -8,7 +8,10 @@
 import argparse
 import json
 
-from src.graph import make_ctx, run_case
+from pathlib import Path
+
+from src.execution_log import save_execution_log_md
+from src.graph import make_ctx, run_case, run_only_execution
 
 
 def summarize(result: dict) -> str:
@@ -21,7 +24,12 @@ def summarize(result: dict) -> str:
         f"執行依據：{f['exec_basis']['conclusion']}｜{'、'.join(f['exec_basis']['articles'])}",
         f"查核依據：{f['verify_basis']['verdict']}｜{'、'.join(f['verify_basis']['articles'])}",
         f"理由：{f['reason']}",
-        f"呼叫次數：主 {result['calls']['main']}／重試 {result['calls']['retries']}　耗時 {result['seconds']} 秒",
+        f"呼叫次數：主 {result['calls']['main']}／重試 {result['calls']['retries']}　耗時 {result['seconds']} 秒"
+        + (
+            f"　Token：入 {result['tokens']['input_tokens']:,}／出 {result['tokens']['output_tokens']:,}／計 {result['tokens']['total_tokens']:,}"
+            if (result.get("tokens") or {}).get("total_tokens") is not None
+            else ""
+        ),
         "",
         "【查核代理自己發出的查詢】",
     ]
@@ -42,7 +50,9 @@ def summarize(result: dict) -> str:
         for r in step.get("tool_results", []) or []:
             lines.append(f"  - 第 {step['round']} 輪 {r['tool']}({r['arg']}) → {r['result']}")
     if result.get("trace_file"):
-        lines += ["", f"軌跡檔：{result['trace_file']}"]
+        lines += ["", f"軌跡檔（JSON）：{result['trace_file']}"]
+    if result.get("execution_log_file"):
+        lines += [f"執行紀錄（Markdown）：{result['execution_log_file']}"]
     return "\n".join(lines)
 
 
@@ -51,10 +61,17 @@ def main():
     ap.add_argument("--case", default="B")
     ap.add_argument("--backend", default=None)
     ap.add_argument("--retriever", default="semantic", choices=["semantic", "bm25"])
+    ap.add_argument("--only-exec", action="store_true", help="只跑執行代理（1/13 成果報告對照實驗用）")
+    ap.add_argument("--export-log", default=None, help="將既有 JSON 軌跡轉出為第六節格式之 Markdown 執行紀錄")
     ap.add_argument("--json", action="store_true", help="輸出完整 JSON")
     args = ap.parse_args()
+    if args.export_log:
+        data = json.loads(Path(args.export_log).read_text(encoding="utf-8"))
+        out_path = save_execution_log_md(data)
+        print(f"已轉出執行紀錄：{out_path}")
+        return
     ctx = make_ctx(args.case, args.backend, exec_retriever=args.retriever)
-    result = run_case(ctx)
+    result = run_only_execution(ctx) if args.only_exec else run_case(ctx)
     print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else summarize(result))
 
 

@@ -77,14 +77,28 @@ class Backend:
         self.history: list[dict] = []   # 每次呼叫的 role、prompt、輸出（寫進軌跡，也供隔離測試）
 
     def generate(self, prompt: str, role: str) -> str:
+        self.last_usage = None
         t0 = time.time()
         out = self._generate(prompt, role)
         rec = {"role": role, "prompt": prompt, "output": out, "seconds": round(time.time() - t0, 2)}
         model = getattr(self, "last_model", None)
         if model:
             rec["model"] = model   # 每次呼叫實際用的模型（換備用模型時看得出來）
+        usage = getattr(self, "last_usage", None)
+        if usage:
+            rec["usage"] = dict(usage)
         self.history.append(rec)
         return out
+
+    def usage_summary(self) -> dict:
+        """彙整整題所有 LLM 呼叫的 Token 用量（W13 洞 ③ 成本記錄）。"""
+        recorded = any(h.get("usage") is not None for h in self.history)
+        if not recorded:
+            return {"input_tokens": None, "output_tokens": None, "total_tokens": None}
+        in_t = sum(int((h.get("usage") or {}).get("input_tokens") or 0) for h in self.history)
+        out_t = sum(int((h.get("usage") or {}).get("output_tokens") or 0) for h in self.history)
+        tot_t = sum(int((h.get("usage") or {}).get("total_tokens") or 0) for h in self.history)
+        return {"input_tokens": in_t, "output_tokens": out_t, "total_tokens": tot_t}
 
     def _generate(self, prompt: str, role: str) -> str:  # pragma: no cover
         raise NotImplementedError
@@ -116,6 +130,7 @@ class MockBackend(Backend):
             item = item(prompt)
         if isinstance(item, Exception):
             raise item
+        self.last_usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
         return item if isinstance(item, str) else json.dumps(item, ensure_ascii=False)
 
 
@@ -173,7 +188,10 @@ class QwenBackend(Backend):
         ids = self.tok([text], return_tensors="pt").to(self.lm.device)
         with torch.no_grad():
             gen = self.lm.generate(**ids, max_new_tokens=self.max_new_tokens, do_sample=False)
-        return self.tok.decode(gen[0][ids.input_ids.shape[1]:], skip_special_tokens=True)
+        in_tok = int(ids.input_ids.shape[1])
+        out_tok = int(gen[0].shape[0] - in_tok)
+        self.last_usage = {"input_tokens": in_tok, "output_tokens": out_tok, "total_tokens": in_tok + out_tok}
+        return self.tok.decode(gen[0][in_tok:], skip_special_tokens=True)
 
 
 def _read_api_key() -> str:
@@ -261,6 +279,12 @@ class GeminiBackend(Backend):
             model=model, contents=prompt,
             config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json",
                                                system_instruction="一律使用繁體中文。只輸出一個 JSON 物件。"))
+        um = getattr(resp, "usage_metadata", None)
+        if um is not None:
+            in_tok = int(getattr(um, "prompt_token_count", 0) or 0)
+            out_tok = int(getattr(um, "candidates_token_count", 0) or 0)
+            tot_tok = int(getattr(um, "total_token_count", 0) or (in_tok + out_tok))
+            self.last_usage = {"input_tokens": in_tok, "output_tokens": out_tok, "total_tokens": tot_tok}
         return resp.text or ""
 
     def _generate(self, prompt: str, role: str) -> str:
