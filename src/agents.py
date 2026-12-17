@@ -262,6 +262,11 @@ def _make_v_verify_judge(own_ids: set[str], foreign_texts: list[str], own_texts:
             leak = find_leak(str(d), own_texts + foreign_texts)
             if leak:
                 return f"defects 不可貼原文（偵測到「{leak}」）；請改用簡短描述或只列三位數代碼，不要照抄長句"
+        bc = str(obj.get("basis_comment") or "")
+        if bc:
+            leak_bc = find_leak(bc, own_texts + foreign_texts)
+            if leak_bc:
+                return f"basis_comment 不可貼原文（偵測到「{leak_bc}」）；請改用簡短摘要"
         if bad_codes and not any("代碼" in _cn_digits(d) or any(c in _cn_digits(d) for c in bad_codes)
                                  for d in defects):
             return (f"你的代碼查表工具查到不符的代碼 {sorted(set(bad_codes))}，"

@@ -285,9 +285,9 @@ def run_case(ctx: Ctx, save: bool = True, include_prompts: bool = False) -> dict
             except OSError as e:   # 寫不進去就換下一個位置，不中斷
                 print(f"（軌跡寫入 {out_dir} 失敗：{e}，改寫到其他位置）")
         try:
-            from .execution_log import save_execution_log_md
-            log_path = save_execution_log_md(result, out_dir=OUTPUT_DIR)
-            result["execution_log_file"] = log_path
+            from .execution_log import save_execution_log_md, save_sequence_svg
+            result["execution_log_file"] = save_execution_log_md(result, out_dir=OUTPUT_DIR)
+            result["sequence_svg_file"] = save_sequence_svg(result, out_dir=OUTPUT_DIR)
         except OSError:
             pass
     return result
@@ -363,4 +363,9 @@ def run_only_execution(ctx: Ctx, save: bool = True) -> dict:
                 break
             except OSError:
                 continue
+        try:
+            from .execution_log import save_execution_log_md
+            result["execution_log_file"] = save_execution_log_md(result, out_dir=OUTPUT_DIR)
+        except OSError:
+            pass
     return result

@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 from .corpus import Corpus, ROOT, normalize_article_ref, split_article_ref
@@ -229,17 +230,46 @@ def save_execution_log_md(
     md_text = export_execution_log_md(result)
     target_dir = Path(out_dir) if out_dir else (ROOT / "outputs")
     target_dir.mkdir(parents=True, exist_ok=True)
-    fname = filename or f"執行紀錄_第3組_{result.get('case', 'case')}_{result.get('backend', 'run')}.md"
+    if filename:
+        fname = filename
+    elif result.get("mode") == "only_execution":
+        fname = f"執行紀錄_第3組_{result.get('case', 'case')}_only_exec_{result.get('backend', 'run')}.md"
+    else:
+        fname = f"執行紀錄_第3組_{result.get('case', 'case')}_{result.get('backend', 'run')}.md"
     path = target_dir / fname
     path.write_text(md_text, encoding="utf-8")
     return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
-def lookup_evidence_text(evidence_id: str, corpus: Corpus) -> str:
-    """12/30 現場驗收專用：輸入任一證據 ID（條款段落、法規條號、項款或代碼表），1 秒回傳完整原文。"""
+def lookup_evidence_text(evidence_id: str, corpus: Corpus, result: dict | None = None) -> str:
+    """12/30 現場驗收專用：輸入任一證據 ID（條款段落、法規條號、純代碼 088/C001 或引文 Q1），1 秒回傳原文。"""
+    from .corpus import cn_to_int
+
     eid = (evidence_id or "").strip()
     if not eid:
-        return "請輸入證據 ID（例如：文件D-隱私-§2、文件D-隱私-§11.1、個資法-第8條-1-2、特定目的-088）。"
+        return "請輸入證據 ID（例如：文件D-隱私-§2、文件D-隱私-§11.1、個資法-第8條-1-2、特定目的-088、088 或 Q1）。"
+
+    # 支援直接查詢引文代號（Q1、Q2...）
+    if result and eid.upper().startswith("Q") and eid[1:].isdigit():
+        qb = result.get("quotebook") or {}
+        q = qb.get(eid.upper())
+        if q:
+            pid = q.get("paragraph_id", "")
+            ch = corpus.chunk_by_id(pid)
+            para = ch.full_text() if ch else "（找不到對應段落原文）"
+            return f"=== 引文代號：[{eid.upper()}]（標註段落：{pid}）===\n引文內容：{q.get('text', '')}\n\n--- 所屬段落全文 ---\n{para}"
+
+    # 支援直接貼純三位數代碼（如 088、147、○八八）或純個資類別碼（C001）
+    if len(eid) == 3:
+        num = cn_to_int(eid)
+        if num is not None:
+            ch_code = corpus.chunk_by_id(f"特定目的-{num:03d}")
+            if ch_code is not None:
+                return f"=== 法定特定目的代碼：[{ch_code.id}]（來源：{ch_code.source}）===\n{ch_code.full_text()}"
+    if eid.upper().startswith("C") and eid[1:].isdigit():
+        ch_cat = corpus.chunk_by_id(f"個資類別-{eid.upper()}")
+        if ch_cat is not None:
+            return f"=== 法定個資類別代碼：[{ch_cat.id}]（來源：{ch_cat.source}）===\n{ch_cat.full_text()}"
 
     ch = corpus.chunk_by_id(eid)
     if ch is not None:
@@ -260,3 +290,216 @@ def lookup_evidence_text(evidence_id: str, corpus: Corpus) -> str:
             return f"{header}\n{art.text}"
 
     return f"找不到證據 ID「{eid}」。請確認拼字，或從上方執行紀錄的證據 ID 清單中複製貼上。"
+
+
+def _build_sequence_events(result: dict) -> list[dict]:
+    """將軌跡轉成 5 泳道時序事件：exec / prog / verify / corpus / adj。"""
+    events: list[dict] = []
+    seq = 0
+    for step in result.get("trace", []):
+        node = step.get("node")
+        rnd = step.get("round")
+        if step.get("error"):
+            seq += 1
+            events.append({"seq": seq, "round": rnd, "kind": "box", "lane": "prog", "color": "#DC2626",
+                           "text": f"節點 {node} 異常 → 改走保守降級輸出"})
+            continue
+        if node == "execution_agent":
+            seq += 1
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "exec", "dst": "corpus", "color": "#2563EB",
+                           "text": f"語意檢索（{step.get('retriever', 'semantic')}）→ 取回 {len(step.get('retrieved_ids', []))} 筆法規片段"})
+            seq += 1
+            o = step["output"]
+            arts = "、".join(o.get("articles", [])[:2])
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "exec", "dst": "prog", "color": "#1E293B",
+                           "text": f"判定「{o.get('conclusion')}」（{arts}），引文 {o.get('quote_ids', [])}"})
+        elif node == "verification_query":
+            seq += 1
+            qs = step.get("queries", [])
+            tag = "盲測獨立自產" if rnd == 1 else "依爭點改寫"
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "verify", "dst": "corpus", "color": "#0D9488",
+                           "text": f"{tag} {len(qs)} 筆查詢（BM25 獨立檢索）"})
+            bad = [c for c in step.get("code_checks", []) if not c.get("match")]
+            seq += 1
+            if bad:
+                codes = "、".join(sorted({c["code"] for c in bad}))
+                events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "corpus", "dst": "verify", "color": "#DC2626",
+                               "dashed": True, "text": f"取回 {len(step.get('evidence_ids', []))} 筆證據＋代碼查表 {len(bad)} 筆錯置（{codes}）"})
+            else:
+                events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "corpus", "dst": "verify", "color": "#0D9488",
+                               "dashed": True, "text": f"取回 {len(step.get('evidence_ids', []))} 筆證據＋代碼查表全數相符"})
+        elif node == "verification_judge":
+            seq += 1
+            o = step["output"]
+            col = "#DC2626" if o.get("verdict") == "不成立" else "#16A34A"
+            arts = "、".join(o.get("articles", [])[:2])
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "verify", "dst": "prog", "color": col,
+                           "text": f"獨立比對判定「{o.get('verdict')}」（{arts}），爭點 {len(o.get('defects', []))} 項"})
+        elif node == "adjudicator_select":
+            seq += 1
+            o = step["output"]
+            a_cnt = len(o.get("check_article", []))
+            q_cnt = len(o.get("check_quote", []))
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "adj", "dst": "prog", "color": "#7C3AED",
+                           "text": f"自主選工具（條號 {a_cnt} 項、引文代號 {q_cnt} 項）"})
+            seq += 1
+            t_res = step.get("tool_results", [])
+            ok_cnt = sum(1 for r in t_res if r.get("result"))
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "prog", "dst": "adj", "color": "#7C3AED",
+                           "dashed": True, "text": f"程式執行工具回傳：True={ok_cnt}／False={len(t_res) - ok_cnt}"})
+        elif node == "adjudicator_decide":
+            seq += 1
+            o = step["output"]
+            nxt = o.get("next")
+            col = "#EA580C" if nxt != "end" else "#7C3AED"
+            events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "adj", "dst": "prog", "color": col,
+                           "text": f"consistent={o.get('consistent')} → 路由決策 next={nxt}"})
+        elif node == "guard":
+            seq += 1
+            events.append({"seq": seq, "round": rnd, "kind": "box", "lane": "prog", "color": "#D97706",
+                           "text": f"安全護欄攔截：{step.get('override', '')[:32]} → {step.get('next')}"})
+        elif node == "round_2":
+            seq += 1
+            events.append({"seq": seq, "round": rnd, "kind": "box", "lane": "prog", "color": "#EA580C",
+                           "text": f"程式流程控制：觸發第 2 輪退回重做（點名：{step.get('rerun')}）"})
+        elif node == "finalize":
+            f = step["final"]
+            seq += 1
+            events.append({"seq": seq, "round": rnd, "kind": "box", "lane": "prog", "color": "#0F172A",
+                           "text": f"最終結論：{f['conclusion']}（信心值：{f['confidence']}｜路徑：{f['path']}）"})
+    return events
+
+
+def export_sequence_svg(result: dict) -> str:
+    """由執行結果 JSON 自動繪製 5 泳道 Sequence Diagram 對話時序圖（純標準庫 SVG）。"""
+    events = _build_sequence_events(result)
+    lanes = [
+        ("exec", "執行代理", "語意檢索初審", 110, "#2563EB"),
+        ("prog", "程式（流程／工具）", "隔離・護欄・路由", 330, "#475569"),
+        ("verify", "查核代理", "獨立自產查詢", 550, "#0D9488"),
+        ("corpus", "語料與代碼表", "法規・BM25・182碼", 770, "#0284C7"),
+        ("adj", "裁決代理", "無原文視野", 970, "#7C3AED"),
+    ]
+    lane_x = {k: x for k, _, _, x, _ in lanes}
+
+    W = 1080
+    top_y = 92
+    row_h = 50
+    round_h = 34
+
+    # 計算總高度
+    y = top_y + 18
+    last_rnd = None
+    positions: list[tuple[str, int, dict | int]] = []
+    for ev in events:
+        r = ev["round"]
+        is_final = ev["text"].startswith("最終結論")
+        if is_final:
+            positions.append(("divider", y, "最終結論"))
+            y += round_h
+        elif r != last_rnd:
+            last_rnd = r
+            lbl = f"第 {r} 輪" + ("（退回重做）" if r and r >= 2 else "（初審與查核）")
+            positions.append(("divider", y, lbl))
+            y += round_h
+        positions.append(("event", y + 18, ev))
+        y += row_h
+    H = y + 48
+
+    f = result["final"]
+    tok = result.get("tokens") or {}
+    tok_str = (
+        f"｜合計 {tok['total_tokens']:,} tokens（入 {tok['input_tokens']:,}／出 {tok['output_tokens']:,}）"
+        if tok.get("total_tokens") is not None
+        else ""
+    )
+    subtitle = (
+        f"案例：{result.get('case')}｜模型：{', '.join(result.get('models', []))}｜"
+        f"主呼叫 {result.get('calls', {}).get('main', 0)} 次／重試 {result.get('calls', {}).get('retries', 0)} 次｜"
+        f"{result.get('seconds', 0)} 秒{tok_str}"
+    )
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+        'style="font-family:\'Microsoft JhengHei\',\'Noto Sans TC\',sans-serif;background:#FFFFFF">',
+        "<defs>",
+    ]
+    for cid, col in [
+        ("ink", "#1E293B"), ("blue", "#2563EB"), ("teal", "#0D9488"),
+        ("red", "#DC2626"), ("green", "#16A34A"), ("violet", "#7C3AED"), ("orange", "#EA580C"),
+    ]:
+        parts.append(
+            f'<marker id="arr-{cid}" viewBox="0 0 10 7" refX="9" refY="3.5" markerWidth="9" markerHeight="6" orient="auto">'
+            f'<path d="M0 0 L10 3.5 L0 7 Z" fill="{col}"/></marker>'
+        )
+    parts.append("</defs>")
+    col_to_id = {
+        "#1E293B": "ink", "#2563EB": "blue", "#0D9488": "teal",
+        "#DC2626": "red", "#16A34A": "green", "#7C3AED": "violet", "#EA580C": "orange",
+    }
+
+    # 標題
+    parts.append(f'<text x="{W // 2}" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">第 3 組執行紀錄對話時序圖（Sequence Diagram）</text>')
+    parts.append(f'<text x="{W // 2}" y="48" text-anchor="middle" font-size="12" fill="#475569">{html.escape(subtitle)}</text>')
+
+    # 5 泳道表頭與虛線生命線
+    for _, name, sub, lx, col in lanes:
+        parts.append(f'<rect x="{lx - 78}" y="60" width="156" height="42" rx="8" fill="#F8FAFC" stroke="{col}" stroke-width="1.8"/>')
+        parts.append(f'<text x="{lx}" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">{html.escape(name)}</text>')
+        parts.append(f'<text x="{lx}" y="95" text-anchor="middle" font-size="10.5" fill="#64748B">{html.escape(sub)}</text>')
+        parts.append(f'<line x1="{lx}" y1="102" x2="{lx}" y2="{H - 28}" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 4"/>')
+
+    # 分隔線與事件
+    for kind, py, payload in positions:
+        if kind == "divider":
+            lbl = str(payload)
+            parts.append(f'<line x1="20" y1="{py}" x2="{W - 20}" y2="{py}" stroke="#E2E8F0" stroke-width="1.2"/>')
+            bw = max(92, len(lbl) * 14 + 22)
+            parts.append(f'<rect x="22" y="{py - 12}" width="{bw}" height="24" rx="12" fill="#EFF6FF" stroke="#93C5FD"/>')
+            parts.append(f'<text x="{22 + bw // 2}" y="{py + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">{html.escape(lbl)}</text>')
+            continue
+
+        ev = payload
+        col = ev["color"]
+        if ev["kind"] == "arrow":
+            x1, x2 = lane_x[ev["src"]], lane_x[ev["dst"]]
+            mid = (x1 + x2) // 2
+            dash = ' stroke-dasharray="6 4"' if ev.get("dashed") else ""
+            mid_id = col_to_id.get(col, "ink")
+            x2_adj = x2 - 8 if x2 > x1 else x2 + 8
+            parts.append(f'<line x1="{x1}" y1="{py}" x2="{x2_adj}" y2="{py}" stroke="{col}" stroke-width="2"{dash} marker-end="url(#arr-{mid_id})"/>')
+            parts.append(f'<circle cx="{x1}" cy="{py}" r="10" fill="{col}"/>')
+            parts.append(f'<text x="{x1}" y="{py + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">{ev["seq"]}</text>')
+            parts.append(f'<text x="{mid}" y="{py - 8}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{col}">{html.escape(ev["text"])}</text>')
+        else:
+            cx = lane_x[ev["lane"]]
+            bw = min(680, max(320, len(ev["text"]) * 12 + 44))
+            bx0 = max(24, min(W - bw - 24, cx - bw // 2))
+            parts.append(f'<rect x="{bx0}" y="{py - 15}" width="{bw}" height="30" rx="7" fill="#FFFBEB" stroke="{col}" stroke-width="1.6"/>')
+            parts.append(f'<circle cx="{bx0}" cy="{py}" r="10" fill="{col}"/>')
+            parts.append(f'<text x="{bx0}" y="{py + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">{ev["seq"]}</text>')
+            parts.append(f'<text x="{bx0 + bw // 2 + 6}" y="{py + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="{col}">{html.escape(ev["text"])}</text>')
+
+    # 頁尾圖例
+    parts.append(
+        f'<text x="{W // 2}" y="{H - 10}" text-anchor="middle" font-size="11" fill="#64748B">'
+        '圖例：圓圈數字為程式執行序號｜紅色＝查核不同意／代碼錯置｜橘色＝退回第 2 輪與護欄｜紫色＝裁決代理工具與路由決策'
+        "</text>"
+    )
+    parts.append("</svg>\n")
+    return "\n".join(parts)
+
+
+def save_sequence_svg(
+    result: dict,
+    out_dir: str | Path | None = None,
+    filename: str | None = None,
+) -> str:
+    """將自動繪製之 Sequence Diagram SVG 存檔並回傳相對路徑。"""
+    svg_text = export_sequence_svg(result)
+    target_dir = Path(out_dir) if out_dir else (ROOT / "outputs")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    fname = filename or f"執行紀錄_第3組_{result.get('case', 'case')}_{result.get('backend', 'run')}_時序圖.svg"
+    path = target_dir / fname
+    path.write_text(svg_text, encoding="utf-8")
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)

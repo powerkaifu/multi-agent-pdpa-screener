@@ -248,7 +248,7 @@ JSON 一再解析失敗、超過呼叫上限、API 錯誤時，**不拋錯中斷
 │   └── report.py      L3：0 次呼叫確定性產出正式初篩意見書（.md / .html）
 ├── run.py             python run.py --case B --backend mock --retriever bm25
 ├── compare_ifelse.py  HW5 if/else 規則 vs. 兩段式裁決代理對照實驗
-├── tests/             自動化測試（Colab 實跑 119 passed）
+├── tests/             自動化測試（Colab 實跑 125 passed）
 └── demo.ipynb         Colab 展示用（支援 GitHub / Google Drive 雙模式）
 ```
 
