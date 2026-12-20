@@ -135,7 +135,7 @@ class MockBackend(Backend):
 
 
 class QwenBackend(Backend):
-    """主力（12/09 決定）：在 Colab GPU 本機跑 Qwen，不經網路請求，不會遇到伺服器忙碌或額度限制。
+    """離線備案（Plan B）：在 Colab GPU 本機跑 Qwen，不經網路請求，不會遇到伺服器忙碌或額度限制。
 
     - 預設 Qwen2.5-7B-Instruct，**不量化**（float16），用 L4（24GB）；不需要 bitsandbytes
     - 只有 T4 時改用 Qwen2.5-3B-Instruct（HW2 的共同基準線，期中投影片 P10 的開發模型）
@@ -218,13 +218,12 @@ class GeminiBackend(Backend):
     """Gemini 免費方案（專案 ai-agent-in-class；每個模型額度分開計算）。"""
 
     name = "gemini"
-    # 12/09 AI Studio 額度：
-    #   gemini-3.5-flash-lite  主模型  RPM 15／RPD 500
-    #   gemini-3.1-flash-lite  備用 1  RPM 15／RPD 500
-    #   gemini-3.8-flash       備用 2  RPM 5／RPD 20（額度小，只在前兩個都不能用時才用）
-    #   （2.5-flash-lite 對新使用者回 404，不使用）
+    # AI Studio 免費方案額度配置：
+    #   gemini-3.5-flash-lite  主模型    RPM 15／RPD 500
+    #   gemini-3.6-flash       次要備案  RPM 5／RPD 20（主力遇尖峰 503 時自動切換）
+    #   （3.8-flash 實測常 503 已淘汰；2.5-flash-lite 對新使用者回 404，不使用）
     MODEL = "gemini-3.5-flash-lite"
-    FALLBACK_MODELS = ("gemini-3.8-flash",)
+    FALLBACK_MODELS = ("gemini-3.6-flash",)
     RPM = 5
     RPM_BY_MODEL = {"gemini-3.8-flash": 5, "gemini-3.6-flash": 5, "gemini-3.5-flash-lite": 15}
 

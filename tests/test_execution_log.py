@@ -66,8 +66,10 @@ def test_lookup_evidence_text_resolves_case_law_and_code():
     t_code = lookup_evidence_text("特定目的-088", corpus)
     assert "特定目的-088" in t_code and "核貸" in t_code
 
-    # 支援直接貼純三碼、國字碼、C 類碼與引文代號 Q1
+    # 支援直接貼純三碼、國字碼、C 類碼、引文代號 Q1，以及帶反引號／括號之複製字串
     assert "核貸" in lookup_evidence_text("088", corpus)
+    assert "核貸" in lookup_evidence_text("`088`", corpus)
+    assert "文件D-隱私-§2" in lookup_evidence_text("「`文件D-隱私-§2`」、", corpus)
     assert "核貸" in lookup_evidence_text("○八八", corpus)
     assert "C001" in lookup_evidence_text("C001", corpus)
     q_txt = lookup_evidence_text("Q1", corpus, result={"quotebook": {"Q1": {"paragraph_id": "文件D-隱私-§2", "text": "蒐集主體"}}})

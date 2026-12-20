@@ -245,7 +245,7 @@ def lookup_evidence_text(evidence_id: str, corpus: Corpus, result: dict | None =
     """12/30 現場驗收專用：輸入任一證據 ID（條款段落、法規條號、純代碼 088/C001 或引文 Q1），1 秒回傳原文。"""
     from .corpus import cn_to_int
 
-    eid = (evidence_id or "").strip()
+    eid = (evidence_id or "").strip().strip("`'\"[]「」『』()（）、，, ")
     if not eid:
         return "請輸入證據 ID（例如：文件D-隱私-§2、文件D-隱私-§11.1、個資法-第8條-1-2、特定目的-088、088 或 Q1）。"
 
@@ -321,13 +321,14 @@ def _build_sequence_events(result: dict) -> list[dict]:
                            "text": f"{tag} {len(qs)} 筆查詢（BM25 獨立檢索）"})
             bad = [c for c in step.get("code_checks", []) if not c.get("match")]
             seq += 1
+            verb = "取回" if rnd == 1 else "累積"
             if bad:
                 codes = "、".join(sorted({c["code"] for c in bad}))
                 events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "corpus", "dst": "verify", "color": "#DC2626",
-                               "dashed": True, "text": f"取回 {len(step.get('evidence_ids', []))} 筆證據＋代碼查表 {len(bad)} 筆錯置（{codes}）"})
+                               "dashed": True, "text": f"{verb} {len(step.get('evidence_ids', []))} 筆證據＋代碼查表 {len(bad)} 筆錯置（{codes}）"})
             else:
                 events.append({"seq": seq, "round": rnd, "kind": "arrow", "src": "corpus", "dst": "verify", "color": "#0D9488",
-                               "dashed": True, "text": f"取回 {len(step.get('evidence_ids', []))} 筆證據＋代碼查表全數相符"})
+                               "dashed": True, "text": f"{verb} {len(step.get('evidence_ids', []))} 筆證據＋代碼查表全數相符"})
         elif node == "verification_judge":
             seq += 1
             o = step["output"]
